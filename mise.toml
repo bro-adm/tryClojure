@@ -1,0 +1,42 @@
+[tools]
+# GraalVM with native-image support from Nix
+"nix:graalvm-ce" = "latest"
+
+# The Clojure CLI
+"nix:clojure" = "latest"
+
+# The Language Server for nvim-lspconfig
+"nix:clojure-lsp" = "latest"
+
+# zlib - needed for native-image linking
+"nix:zlib" = "latest"
+
+[env]
+JAVA_HOME = { value = "{{ exec(command='dirname $(dirname $(command -v java))') }}", tools = true }
+CPATH = { value = "{{ exec(command='mise where nix:zlib') }}/include", tools = true }
+LIBRARY_PATH = { value = "{{ exec(command='mise where nix:zlib') }}/lib", tools = true }
+
+[tasks.repl]
+description = "Start the background REPL"
+run = "pitchfork start nrepl"
+
+[tasks.stop]
+description = "Stop the background REPL"
+run = "pitchfork stop nrepl"
+
+[tasks.build]
+run = """
+# 1. Generate classes using the build alias
+clojure -T:build compile-java
+
+# 2. Build the binary
+native-image \
+  -H:+UnlockExperimentalVMOptions \
+  -H:-CheckToolchain \
+  --features=clj_easy.graal_build_time.InitClojureClasses \
+  -cp \"$(clojure -Spath):target/classes\" \
+  -H:NativeLinkerOption=\"-L{{ exec(command='mise where nix:zlib') }}/lib\" \
+  -o target/greet-me \
+  --no-fallback \
+  greet.core
+"""

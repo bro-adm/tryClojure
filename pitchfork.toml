@@ -1,0 +1,4 @@
+[daemons.nrepl]
+run = "clojure -M:dev"
+# Pitchfork uses 'ready_file' (underscore) in the config file.
+ready_file = ".nrepl-port"
